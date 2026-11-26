@@ -31,7 +31,14 @@
   robot_registry · ur5_model · urdf_loader. numpy↔numba parity 테스트가 붙어 있다
 - `loads/base.py` — `LoadModel` Protocol (모든 반환이 **배열**: 1축은 길이 1, 6축 로봇은
   길이 6. 최적화기가 자유도와 무관해지는 이유)
-- `profiles/ optimize/ verify/` ⬜ 빈 패키지 — **본론이 여기다**
+- `loads/` ✅ `BallScrew` · `RackPinion` · `ArticulatedRobot`, 모터 토크-속도 모델
+  (`motor.py`)
+- `profiles/` ✅ `double_s`(저크 제한 7구간) · `trapezoid` · `ClampedBSpline` ·
+  `time_path`(토크 한계에서 역산한 경로 타이밍). 5차 다항식은 여기가 아니라
+  `robots/robot_math.py` 의 `quintic_time_scaling` 이다(비교 기준)
+- `optimize/` 🚧 `minimize_peak_torque`(epigraph + SLSQP, 속도와 RMS 제약)만 있다.
+  저크 항과 가중 목적함수, CasADi 어댑터, 불가능 보고서는 아직 없다
+- `verify/` ✅ `closed_loop`(V3 판정만, 루프는 시뮬레이터에) · `mujoco_cross`(V3.5)
 
 ## 명령
 

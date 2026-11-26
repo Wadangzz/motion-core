@@ -16,9 +16,11 @@ optimization problem, and only the load model and the output format differ.
 
 No training data. Physics and constraints are enough.
 
-> **Status: early development.** The dynamics layer has been extracted from an
-> existing robot simulator and is in place; the optimization layer is new and the
-> API below is still the target design.
+> **Status: early development.** The dynamics layer was extracted from an
+> existing robot simulator. Load models, profiles, a peak-torque optimizer and
+> the verification gates are implemented and tested. The full formulation below
+> (jerk term, weighted objective, infeasibility report) is still the target
+> design.
 
 ---
 
@@ -52,14 +54,18 @@ optional dependency — both are
 | Kinematics | PoE forward kinematics, body Jacobian, damped-least-squares IK, manipulability | ✅ |
 | Dynamics | Recursive Newton-Euler, mass matrix, Coriolis, gravity, forward dynamics | ✅ |
 | JIT path | Same equations accelerated, checked for parity against numpy | ✅ |
-| Load models | `LoadModel` interface · `BallScrew` (1-DOF) · `ArticulatedRobot` (n-DOF) | 🚧 |
-| Profiles | 7-segment double-S (jerk-limited time-optimal), trapezoid, polynomial, B-spline | 🚧 |
-| Optimization | Epigraph formulation, SLSQP, infeasibility diagnosis | 🚧 |
-| Verification | Constraint checks, cross-engine comparison against MuJoCo | 🚧 |
+| Load models | `LoadModel` interface · `BallScrew`, `RackPinion` (1-DOF) · `ArticulatedRobot` (n-DOF) · motor torque-speed model | ✅ |
+| Profiles | 7-segment double-S (jerk-limited time-optimal), trapezoid, B-spline, torque-limited path timing (`time_path`) | ✅ |
+| Optimization | Peak-torque minimization (epigraph form, SLSQP) with speed and RMS constraints | ✅ |
+| Optimization | Jerk term and weighted objective, CasADi adapter, infeasibility report | 🚧 |
+| Verification | Closed-loop gate (V3, judgment only), cross-engine comparison against MuJoCo (V3.5) | ✅ |
 
 The first four are in `motion_core.robots`, extracted from the simulator that
-used to own them, with the numpy-vs-JIT parity tests that came with them. 🚧 is
-in progress — not written yet.
+used to own them, with the numpy-vs-JIT parity tests that came with them. The
+quintic time scaling the simulator used also stays there, as the baseline the
+double-S is measured against. 🚧 is not written yet. A path that cannot be
+timed raises `InfeasiblePath`; the report described under Formulation does not
+exist.
 
 ---
 
@@ -182,10 +188,10 @@ pip install -e ".[dev]"                 # everything, for development
 ```
 src/motion_core/
 ├── robots/        # SO(3)/SE(3), kinematics, RNE dynamics, JIT path, URDF models
-├── loads/         # LoadModel protocol, BallScrew, ArticulatedRobot
-├── profiles/      # double-S, trapezoid, polynomial, B-spline primitives
-├── optimize/      # epigraph formulation, solver adapters, infeasibility report
-└── verify/        # constraint checks, cross-engine comparison
+├── loads/         # LoadModel protocol, BallScrew, RackPinion, ArticulatedRobot, motors
+├── profiles/      # double-S, trapezoid, B-spline, torque-limited path timing
+├── optimize/      # peak-torque minimization (epigraph form, SLSQP)
+└── verify/        # closed-loop gate, cross-engine comparison against MuJoCo
 
 benchmarks/cases/  # synthetic machines (YAML)
 benchmarks/run.py  # reproduces the results table
